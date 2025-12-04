@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: wolverine-postgres
+    environment:
+      - POSTGRES_HOST=${POSTGRES_HOST:-localhost}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-wolverine_orders}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_SSL_MODE=${POSTGRES_SSL_MODE:-prefer}
+      - POSTGRES_DB_ENCODING=UTF8
+      - POSTGRES_INITDB_ARGS=--encoding=UTF8
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+      - ./app-data:/app/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    networks:
+      - wolverine-network
+
+  wolverine-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wolverine-app
+    environment:
+      - USE_POSTGRES_FOR_WOLVERINE=true
+      - POSTGRES_HOST=${POSTGRES_HOST:-localhost}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-wolverine_orders}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_SSL_MODE=${POSTGRES_SSL_MODE:-prefer}
+    ports:
+      - "5029:5029"
+      - "8080:8080"
+    restart: unless-stopped
+    networks:
+      - wolverine-network
+    depends_on:
+      - postgres
+
+networks:
+  wolverine-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  postgres_data:
+    driver: local

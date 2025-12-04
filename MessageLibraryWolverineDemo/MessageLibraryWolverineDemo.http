@@ -1,0 +1,6 @@
+@MessageLibraryWolverineDemo_HostAddress = http://localhost:5029
+
+GET {{MessageLibraryWolverineDemo_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

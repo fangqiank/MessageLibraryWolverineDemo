@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="MessageLibraryWolverineDemo.AppHost/MessageLibraryWolverineDemo.AppHost.csproj" />
+  <Project Path="MessageLibraryWolverineDemo.ServiceDefaults/MessageLibraryWolverineDemo.ServiceDefaults.csproj" />
+  <Project Path="MessageLibraryWolverineDemo/MessageLibraryWolverineDemo.csproj" />
+</Solution>

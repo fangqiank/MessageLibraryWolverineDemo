@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wolverine 订单处理系统 - 简化演示</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px 16px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            background: #28a745;
+            color: white;
+            padding: 15px;
+            border-radius: 10px 10px 0 0;
+            border-bottom-left-radius: 10px 0 0 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .mb-3 {
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            margin: 5px;
+            padding: 8px 12px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .form-control {
+            width: 100%;
+            margin-bottom: 15px;
+            padding: 8px;
+        }
+
+        .text-center {
+            margin-top: 20px;
+            font-size: 18px;
+            color: #6c757d;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .progress {
+            height: 4px;
+            background-color: #e9ecef;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .logs-section {
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            background: #f8f9fa;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-box {
+            padding: 10px;
+            border-radius: 5px;
+            background: #28a745;
+            min-height: 40px;
+        }
+
+        .wolverine-logo {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin: 2rem;
+            display: inline-block;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .api-status {
+            padding: 10px;
+            border-radius: 5px;
+            background: white;
+        }
+
+        .demo-section {
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #28a745;
+        }
+
+        .order-count {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #28a745;
+        }
+
+        .pending-count {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #ffc107;
+        }
+
+        .completed-count {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #d4edda;
+        }
+
+        .cancelled-count {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #dc3545;
+        }
+
+        .total-revenue {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #764ba2;
+        }
+
+        .text-center {
+            color: #6c757d;
+            margin-top: 1rem;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Wolverine 状态指示器 -->
+        <div class="wolverine-status" id="wolverineStatus">
+            <div class="text-center">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 mb-0">检查 Wolverine 状态...</p>
+            </div>
+        </div>
+
+        <!-- 页面容器 -->
+        <div class="row mb-4">
+            <!-- 左侧列 - 主要功能 -->
+            <div class="col-md-8 mb-3">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-plus-circle"></i> 创建新订单</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="createOrderForm">
+                            <div class="mb-3">
+                                <label for="customerId" class="form-label">客户 ID</label>
+                                <input type="text" class="form-control" id="customerId" value="customer-123" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="customerNote" class="form-label">客户备注</label>
+                                    <input type="text" class="form-control" id="customerNote" placeholder="特殊说明...">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">订单项目</label>
+                                <div class="order-items" id="orderItems">
+                                        <div class="row mb-2 order-item">
+                                            <div class="col-md-5">
+                                                <input type="text" class="form-control product-name" placeholder="产品名称" value="Laptop Pro">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <input type="number" class="form-control quantity" placeholder="数量" value="1" min="1">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <input type="number" class="form-control unit-price" placeholder="单价" value="1299.99" min="0" step="0.01">
+                                            </div>
+                                            <div class="col-md-1">
+                                                <button type="button" class="btn btn-danger btn-sm remove-item">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="addItem">
+                                        <i class="fas fa-plus"></i> 添加项目
+                                    </button>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">订单项目</label>
+                                    <select class="form-select" id="orderType">
+                                        <option value="">选择订单类型</option>
+                                        <option value="Standard">标准订单</option>
+                                        <option value="Express">快速订单</option>
+                                        <option value="Bulk">批量订单</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">总金额</label>
+                                    <input type="number" class="form-control" id="totalAmount" placeholder="总金额" min="0" step="0.01">
+                                </div>
+                                <div class="mb-3">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-paper-plane"></i> 提交订单
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5><i class="fas fa-list-alt"></i> 最近订单</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="ordersList" class="text-center py-4">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2">加载订单中...</p>
+                            </div>
+                            <div class="mb-3">
+                                <select class="form-select form-select-sm d-inline-block w-auto" id="statusFilter">
+                                    <option value="">所有状态</option>
+                                    <option value="Pending">待处理</option>
+                                    <option value="Processing">处理中</option>
+                                    <option value="Completed">已完成</option>
+                                    <option value="Cancelled">已取消</option>
+                                </select>
+                                <button class="btn btn-sm btn-outline-primary" id="refreshOrders">
+                                    <i class="fas fa-sync-alt"></i> 刷新
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5><i class="fas fa-database"></i> 数据管理</h5>
+                        </div>
+                        <div class="card-body">
+                            <button type="button" class="btn btn-info" id="seedDatabase">
+                                <i class="fas fa-seedling"></i> 种子数据
+                            </button>
+                            <button type="button" class="btn btn-warning" id="resetDatabase">
+                                <i class="fas fa-redo"></i> 重置数据库
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="generateReport">
+                                <i class="fas fa-chart-bar"></i> 生成报告
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5><i class="fas fa-bolt"></i> Wolverine 状态</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="wolverineInfo" class="text-center">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">检查中...</span>
+                                </div>
+                                <p class="mt-2 mb-0">Wolverine 状态检查中...</p>
+                            </div>
+                            <div id="wolverineStatus" class="wolverine-active">
+                                <div class="text-center">
+                                    <i class="fas fa-bolt fa-2x text-success mb-2"></i> Wolverine Active
+                                    <br>
+                                    <p class="small mb-0">总订单: 0</p>
+                                    <p class="small mb-0">总金额: $0.00</p>
+                                </div>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5><i class="fas fa-plug"></i> 可用端点</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">测试消息类型</label>
+                                <select class="form-select" id="testMessageType">
+                                    <option value="create-order">创建订单消息</option>
+                                    <option value="process-order">处理订单消息</option>
+                                    <option value="cancel-order">取消订单消息</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">订单 ID</label>
+                                <input type="text" class="form-control" id="testOrderId" placeholder="输入订单ID">
+                            </div>
+                            <div class="mb-3">
+                                <button type="button" class="btn btn-primary" id="sendMessage">
+                                    <i class="fas fa-paper-plane"></i> 发送消息
+                                </button>
+                                <div id="messageResult"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5><i class="fas fa-list-alt"></i> 端点列表</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="endpoint-list" id="endpointsList">
+                                <!-- Endpoints will be loaded here -->
+                            </div>
+                            <div class="text-center text-muted">
+                                <small><i class="fas fa-info-circle"></i> 正在加载端点信息...</small>
+                            </div>
+                        </div>
+                        </div>
+                </div>
+
+                <!-- 实时状态面板 -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title mb-3">运行时状态</h6>
+                                    <div class="mb-3">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <span class="badge bg-success" id="appStarted">应用启动</span>
+                                                </div>
+                                                <div class="mb-1">
+                                                    <span class="text-muted">启动时间:
+                                                        <span id="startTime"></span>
+                                                    </div>
+                                                <div class="mb-1">
+                                                    <span class="text-muted">运行时长:
+                                                        <span id="uptime"></span>
+                                                    </div>
+                                                <div class="mb-1">
+                                                    <span class="text-muted">最后活动:
+                                                        <span id="lastActivity"></span>
+                                                    </div>
+                                                <div class="mb-1">
+                                                    <span class="text-muted">内存使用:
+                                                        <span id="memoryUsage"></span>
+                                                    </div>
+                                                <div class="mb-1">
+                                                    <span class="text-muted">消息吞吐:
+                                                        <span id="messageThroughput"></span>
+                                                    </div>
+                                                <div class="mb-1">
+                                                    <span class="text-muted">接收消息数:
+                                                        <span id="messagesReceived"></span>
+                                                    </div>
+                                                <div class="mb-1">
+                                                    <span class="text-muted">错误率:
+                                                        <span id="errorRate"></span>
+                                                    </div>
+                                                <div class="mb-1">
+                                                    <span class="text-muted">持久化消息:
+                                                        <span id="persistedMessages"></span>
+                                                    </div>
+                                                <div class="mb-1">
+                                                    <span class="text-muted">失败消息:
+                                                        <span id="failedMessages"></span>
+                                                    </div>
+                                                <div class="mb-1">
+                                                    <span class="text-muted">处理时间:
+                                                        <span id="avgProcessingTime"></span>
+                                                    </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="mb-3">
+                                                    <div class="text-center">
+                                                        <button class="btn btn-sm btn-outline-primary" id="refreshRuntimeStatus">刷新状态</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 日志查看器 -->
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h5><i class="fas fa-file-alt"></i> 实时日志查看器</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="logViewer" class="logs-section mb-3">
+                                <div class="log-entry">
+                                    <div class="text-muted">[正在从实时日志获取最新条目...]</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+        <script src="demo-simple.js"></script>
+    </div>
+</body>
+</html>

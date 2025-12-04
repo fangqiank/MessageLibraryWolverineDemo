@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wolverine Order Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+        }
+        .wolverine-logo {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+        }
+        .order-id-display {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            background-color: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+            word-break: break-all;
+            max-width: 200px;
+        }
+        .order-id-copy-btn {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+        }
+        .customer-id-display {
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+        .message-status {
+            padding: 0.5rem;
+            border-radius: 5px;
+            margin: 0.5rem 0;
+        }
+        .wolverine-queue-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            background: linear-gradient(135deg, #17a2b8 0%, #27ae60 100%);
+            color: white;
+        }
+        .draggable-modal {
+            position: fixed;
+            top: 100px;
+            right: 50px;
+            width: 380px;
+            max-height: 600px;
+            z-index: 1050;
+            resize: both;
+            overflow: auto;
+            min-width: 300px;
+            min-height: 400px;
+        }
+        .draggable-header {
+            cursor: move;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px 10px 0 0;
+            user-select: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .draggable-content {
+            background: white;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        .queue-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .queue-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .queue-value {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        .queue-label {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+        .message-processing {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+        }
+        .message-completed {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+        }
+        .message-error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+        }
+        .stats-card {
+            transition: transform 0.2s;
+        }
+        .stats-card:hover {
+            transform: translateY(-2px);
+        }
+        .wolverine-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            z-index: 1000;
+        }
+        .wolverine-active {
+            background-color: #28a745;
+            color: white;
+        }
+        .endpoint-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        /* Order ID styling */
+        .order-id-display {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            background-color: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+            word-break: break-all;
+            max-width: 200px;
+        }
+        .order-id-copy-btn {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+        }
+        .customer-id-display {
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Wolverine Status Indicator -->
+        <div class="wolverine-status wolverine-active" id="wolverineStatus">
+            <i class="fas fa-bolt"></i> Wolverine Active
+        </div>
+
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="wolverine-logo text-center">
+                    <h1><i class="fas fa-bolt"></i> Wolverine Order Management System</h1>
+                    <p class="mb-0">Real-time Order Processing with Wolverine Framework</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card h-100 text-center">
+                    <div class="card-body">
+                        <h3 class="text-primary" id="totalOrders">-</h3>
+                        <p class="card-text">Total Orders</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card h-100 text-center">
+                    <div class="card-body">
+                        <h3 class="text-success" id="completedOrders">-</h3>
+                        <p class="card-text">Completed</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card h-100 text-center">
+                    <div class="card-body">
+                        <h3 class="text-warning" id="pendingOrders">-</h3>
+                        <p class="card-text">Pending</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card h-100 text-center">
+                    <div class="card-body">
+                        <h3 class="text-info" id="totalRevenue">-</h3>
+                        <p class="card-text">Total Revenue</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="row">
+            <!-- Left Column - Order Management -->
+            <div class="col-md-8">
+                <!-- Create Order -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-plus-circle"></i> Create New Order</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="createOrderForm">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Customer ID</label>
+                                    <input type="text" class="form-control" id="customerId" value="customer-123" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Customer Note</label>
+                                    <input type="text" class="form-control" id="customerNote" placeholder="Special instructions...">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Order Items</label>
+                                <div id="orderItems">
+                                    <div class="row mb-2 order-item">
+                                        <div class="col-md-5">
+                                            <input type="text" class="form-control product-name" placeholder="Product name" value="Laptop Pro">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <input type="number" class="form-control quantity" placeholder="Qty" value="1" min="1">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <input type="number" class="form-control unit-price" placeholder="Price" value="1299.99" min="0" step="0.01">
+                                        </div>
+                                        <div class="col-md-1">
+                                            <button type="button" class="btn btn-danger btn-sm remove-item">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm" id="addItem">
+                                    <i class="fas fa-plus"></i> Add Item
+                                </button>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-paper-plane"></i> Submit Order
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Orders List -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="fas fa-list"></i> Recent Orders</h5>
+                        <div>
+                            <select class="form-select form-select-sm d-inline-block w-auto" id="statusFilter">
+                                <option value="">All Status</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Processing">Processing</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                            <button class="btn btn-sm btn-outline-primary" id="refreshOrders">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="ordersList">
+                            <div class="text-center py-4">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2">Loading orders...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Wolverine Features -->
+            <div class="col-md-4">
+                <!-- Seed Data Controls -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-database"></i> Data Management</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-info" id="seedDatabase">
+                                <i class="fas fa-seedling"></i> Seed Database
+                            </button>
+                            <button class="btn btn-warning" id="resetDatabase">
+                                <i class="fas fa-redo"></i> Reset Database
+                            </button>
+                            <button class="btn btn-secondary" id="generateReport">
+                                <i class="fas fa-chart-bar"></i> Generate Report
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Wolverine Message Queue -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-bolt"></i> Wolverine Message Queue</h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-info w-100" id="toggleQueueStats" onclick="console.log('Button clicked!')">
+                            <i class="fas fa-chart-line"></i> 显示队列统计窗口
+                        </button>
+                        <small class="text-muted d-block mt-2">点击打开可拖拽的统计窗口</small>
+                        <div class="mt-2">
+                            <small class="text-info" id="debugInfo">调试信息: 就绪</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Wolverine Status -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-bolt"></i> Wolverine Status</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="wolverineInfo">
+                            <div class="text-center">
+                                <div class="spinner-border spinner-border-sm" role="status">
+                                    <span class="visually-hidden">Checking...</span>
+                                </div>
+                                <p class="mt-2 mb-0">Checking Wolverine status...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Available Endpoints -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-plug"></i> Available Endpoints</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="endpoint-list" id="endpointsList">
+                            <!-- Endpoints will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Message Testing -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-paper-plane"></i> Message Testing</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Test Message</label>
+                            <select class="form-select" id="testMessageType">
+                                <option value="create-order">Create Order Message</option>
+                                <option value="process-order">Process Order Message</option>
+                                <option value="cancel-order">Cancel Order Message</option>
+                                <option value="update-status">Update Order Status</option>
+                                <option value="check-status">Check Order Status</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Order ID</label>
+                            <input type="text" class="form-control" id="testOrderId" placeholder="Enter order ID (e.g., fa4fe9de-ad85-4d10-ab62-45f3ac6457e6)">
+                        </div>
+                        <div class="mb-3" id="testStatusContainer" style="display: none;">
+                            <label class="form-label">New Status</label>
+                            <select class="form-select" id="testStatus">
+                                <option value="0">Pending (0)</option>
+                                <option value="1">Processing (1)</option>
+                                <option value="2">Completed (2)</option>
+                                <option value="3">Cancelled (3)</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary w-100" id="sendMessage">
+                            <i class="fas fa-paper-plane"></i> Send Message
+                        </button>
+                        <div id="messageResult"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Draggable Wolverine Statistics Modal -->
+    <div class="draggable-modal" id="wolverineStatsModal" style="display: none;">
+        <div class="draggable-header" id="draggableHeader">
+            <div>
+                <i class="fas fa-bolt"></i> Wolverine 统计信息
+            </div>
+            <div>
+                <button class="btn btn-sm btn-outline-light" id="minimizeStats">
+                    <i class="fas fa-minus"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-light" id="closeStats">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        <div class="draggable-content">
+            <div class="card-body">
+                <div class="wolverine-queue-info">
+                    <div class="queue-metrics">
+                        <div class="queue-item">
+                            <span class="queue-label">当前队列长度</span>
+                            <span class="queue-value" id="currentQueueLength">-</span>
+                        </div>
+                        <div class="queue-item">
+                            <span class="queue-label">处理速度</span>
+                            <span class="queue-value" id="processingRate">-</span>
+                            <small>消息/秒</small>
+                        </div>
+                        <div class="queue-item">
+                            <span class="queue-label">错误率</span>
+                            <span class="queue-value" id="errorRate">-</span>
+                            <small>%</small>
+                        </div>
+                        <div class="queue-item">
+                            <span class="queue-label">平均响应时间</span>
+                            <span class="queue-value" id="avgResponseTime">-</span>
+                            <small>ms</small>
+                        </div>
+                        <div class="queue-item">
+                            <span class="queue-label">活跃工作者</span>
+                            <span class="queue-value" id="activeWorkers">-</span>
+                        </div>
+                        <div class="queue-item">
+                            <span class="queue-label">失败消息数</span>
+                            <span class="queue-value" id="failedMessages">-</span>
+                        </div>
+                        <div class="queue-item">
+                            <span class="queue-label">成功消息数</span>
+                            <span class="queue-value" id="successfulMessages">-</span>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div id="queueStatus" class="message-status message-processing">
+                            <div class="text-center">
+                                <div class="spinner-border spinner-border-sm" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2 mb-0">检查消息队列状态...</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-center">
+                        <small class="text-muted">提示：可以拖拽窗口标题栏移动位置</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div class="modal fade" id="orderModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Order Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="orderDetails">
+                    <!-- Order details will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="processOrder">Process Order</button>
+                    <button type="button" class="btn btn-warning" id="cancelOrder">Cancel Order</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/wolverine-app.js"></script>
+</body>
+</html>
